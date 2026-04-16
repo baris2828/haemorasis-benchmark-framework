@@ -1,0 +1,119 @@
+# Haemorasis Reliability Evaluation
+
+Ein Evaluierungs-Framework für **Haemorasis**, eine KI-Pipeline zur
+Hochdurchsatz-Analyse von Blutzellen in mikroskopischen Aufnahmen
+(DKFZ / Cambridge Stem Cell Institute, *Nature Communications*, 2023).
+
+Dieses Repository beantwortet eine sehr spezifische Frage:
+
+> Kann Haemorasis einen wissenschaftlichen Mitarbeiter (WiMi) bei der
+> Differenzierung von Blutzellen verlässlich ersetzen — nicht, indem es
+> pro Einzelzelle genauer ist, sondern indem es **10.000+ Zellen pro
+> Probe** analysiert statt der ~100 Zellen, die ein Mensch realistisch
+> manuell zählen kann?
+
+Die Frage ist relevant, weil ein Differentialblutbild eine
+*Populationsstatistik* ist: Kliniker:innen nutzen den WBC-Anteil (oder die
+Verteilung einzelner Subtypen), und die Präzision dieser Statistik
+skaliert mit `1/√n`.
+
+> **Englische Version:** siehe [README.md](README.md).
+
+## Methodik im Überblick
+
+1. **Synthetische Daten** — zwei Szenarien:
+   * Szenario A: 100 nicht überlappende Zellen (wie eine WiMi-Stichprobe).
+   * Szenario B: 10.000 dicht gepackte Zellen (wie Haemorasis sie liest).
+
+   Der wahre WBC-Anteil ist auf 3 % festgelegt. Zu jedem Bild gehört eine
+   JSON-Datei mit der vollständigen Ground Truth.
+
+2. **Mock-Beobachter** — beide werden als *erwartungstreue* Bernoulli-
+   Schätzer modelliert, damit die gemessene Präzisionslücke ausschließlich
+   vom Stichprobenumfang herrührt.
+   * `HaemorasisMock`: niedrige Rate an Miss- und Fehlklassifikationen,
+     sieht aber jede Zelle.
+   * `HumanReviewerMock`: hohe Per-Zell-Genauigkeit, aber auf 100 Zellen
+     begrenzt.
+
+3. **Benchmark** — misst Zählfehler und WBC-Fraktion-Fehler pro Szenario,
+   schreibt `evaluations/benchmark_results.json`.
+
+4. **Statistischer Vergleich** — Wilson-95-%-Konfidenzintervalle für beide
+   Stichprobengrößen plus eine Monte-Carlo-Studie mit 2 000 Wiederholungen.
+   Das Verhältnis der CI-Breiten (~10×) ist das zentrale Ergebnis; die
+   Grafik liegt in `evaluations/ci_comparison.png`.
+
+5. **Reliability Report** — `docs/reliability_report.md` wird aus den
+   Benchmark- und Statistik-Artefakten von `run_eval.py` zusammengesetzt.
+
+## Schnellstart
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # bzw. .venv\Scripts\activate unter Windows
+pip install -r requirements.txt
+
+# Gesamte Pipeline (Daten, Benchmark, Statistik, Report).
+# Für einen schnellen Durchlauf: --fast
+python run_eval.py --fast
+
+# Einzelne Schritte
+python scripts/generate_synthetic_data.py --samples 2
+python -m src.benchmark_haemorasis
+python -m src.statistical_comparison
+```
+
+Tests:
+
+```bash
+pytest
+```
+
+## Repository-Struktur
+
+```
+.
+├── run_eval.py                        # Ende-zu-Ende-Pipeline
+├── scripts/
+│   └── generate_synthetic_data.py     # Bildgenerator (Szenario A + B)
+├── src/
+│   ├── haemorasis_mock.py             # Mock-Beobachter
+│   ├── benchmark_haemorasis.py        # Benchmark pro Stichprobe
+│   └── statistical_comparison.py      # Wilson-CI + Monte Carlo
+├── tests/                             # pytest-Unit-Tests
+├── data/                              # generierte Bilder + Ground Truth
+├── evaluations/                       # Benchmark- + Statistik-Output
+├── docs/
+│   ├── methodology.md
+│   └── reliability_report.md          # wird aus Pipeline-Output erzeugt
+├── requirements.txt
+├── LICENSE
+└── .gitignore
+```
+
+## Wissenschaftliche Begründung
+
+Per-Zell-Genauigkeit ist hier eine Nebensache. Eine WiMi mit dem Mikroskop
+ist pro Zelle bereits >99 % korrekt — mehr Sorgfalt bringt sie nicht weiter.
+Der Hebel ist die Stichprobengröße: 100× mehr Zellen pro Probe. Genau das
+quantifiziert dieses Framework. Das Hauptexperiment — Wilson-CI für den
+WBC-Anteil bei n = 100 gegen n = 10.000 — ist trivial reproduzierbar, und
+der Faktor 10 in der CI-Breite ist das eigentliche Argument.
+
+## Grenzen
+
+* Haemorasis selbst ist in diesem Repo **gemockt**; das reale Modell wird
+  nicht mitgeliefert. Der Mock verwendet unabhängige Bernoulli-Fehler, was
+  bewusst idealisiert ist — echte Segmentierungsfehler sind räumlich
+  korreliert (verpasste Zellen häufen sich in dichten Regionen). Eine
+  echte Evaluation würde die reale Pipeline instrumentieren und
+  `HaemorasisMock` ersetzen.
+* Die synthetischen Bilder sind cartoonartig; sie dienen primär als
+  visueller Anker für die Ground-Truth-JSONs.
+* Es wird nur der WBC-Anteil berichtet. Eine Erweiterung auf Zellsubtypen
+  ist mechanisch und bleibt als Folgearbeit offen.
+
+## Lizenz
+
+MIT — siehe [LICENSE](LICENSE).

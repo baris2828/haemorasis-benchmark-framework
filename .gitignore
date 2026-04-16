@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Generated artefacts
+data/scenario_a/*.png
+data/scenario_b/*.png
+data/scenario_a/*.json
+data/scenario_b/*.json
+evaluations/*.json
+evaluations/*.png
+
+# Keep directory structure
+!data/.gitkeep
+!evaluations/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
