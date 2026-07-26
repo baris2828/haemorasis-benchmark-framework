@@ -44,7 +44,13 @@ prevalence), and the precision of that statistic scales with `1/√n`.
 
 ## Results
 
-The whole argument in three pictures (all reproducible — see below).
+The whole argument in five pictures (all reproducible — see below).
+
+**What each observer works from.** Both smears carry the same 3 % WBC fraction.
+The WiMi hand-counts ~100 well-separated cells; Haemorasis ingests 10,000 densely
+packed ones — the WBCs (purple/blue) are the rare events being estimated.
+
+![Synthetic smears: 100 sparse cells vs 10,000 packed cells, both at 3 % WBC](docs/assets/sample_montage.png)
 
 **A single 100-cell count can land almost anywhere; a 10,000-cell count cannot.**
 The 95 % Wilson CI on the WBC fraction is roughly **10× wider** for the WiMi.
@@ -62,6 +68,13 @@ and is smeared across the entire clinically relevant range; the 10,000-cell
 estimate collapses onto the true value.
 
 ![Monte Carlo sampling spread of the WBC-fraction estimate](docs/assets/estimate_distribution.png)
+
+**And what it means for agreement between two observers.** Count the same patient
+twice: two WiMis disagree by more than 2× in **36 % of cases**, while two
+Haemorasis runs effectively never do. Points on the diagonal agree; the red
+1 %-lattice scatters far off it.
+
+![Reproducibility: two independent counts of the same patient](docs/assets/reproducibility.png)
 
 Regenerate the figures after changing the model:
 

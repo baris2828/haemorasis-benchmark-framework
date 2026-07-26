@@ -49,7 +49,14 @@ skaliert mit `1/√n`.
 
 ## Ergebnisse
 
-Das gesamte Argument in drei Bildern (alle reproduzierbar — siehe unten).
+Das gesamte Argument in fünf Bildern (alle reproduzierbar — siehe unten).
+
+**Womit jeder Beobachter arbeitet.** Beide Ausstriche haben dieselbe WBC-Fraktion
+von 3 %. Der WiMi zählt ~100 gut getrennte Zellen von Hand; Haemorasis verarbeitet
+10.000 dicht gepackte — die WBCs (violett/blau) sind die seltenen Ereignisse, die
+geschätzt werden.
+
+![Synthetische Ausstriche: 100 dünn besetzte vs. 10.000 dicht gepackte Zellen, beide bei 3 % WBC](docs/assets/sample_montage.png)
 
 **Eine einzelne 100-Zellen-Zählung kann fast überall landen; eine
 10.000-Zellen-Zählung nicht.** Das 95-%-Wilson-CI der WBC-Fraktion ist beim
@@ -69,6 +76,14 @@ klinisch relevanten Bereich; die 10.000-Zellen-Schätzung kollabiert auf den
 wahren Wert.
 
 ![Monte-Carlo-Streuung der WBC-Fraktion-Schätzung](docs/assets/estimate_distribution.png)
+
+**Und was das für die Übereinstimmung zweier Beobachter bedeutet.** Zählt man
+denselben Patienten zweimal, weichen zwei WiMis in **36 % der Fälle** um mehr als
+das Doppelte voneinander ab, während zwei Haemorasis-Läufe praktisch nie
+voneinander abweichen. Punkte auf der Diagonalen stimmen überein; das rote
+1-%-Gitter streut weit daneben.
+
+![Reproduzierbarkeit: zwei unabhängige Zählungen desselben Patienten](docs/assets/reproducibility.png)
 
 Grafiken nach einer Modelländerung neu erzeugen:
 

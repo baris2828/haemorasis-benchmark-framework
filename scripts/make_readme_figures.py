@@ -4,12 +4,15 @@ Unlike the pipeline output in ``evaluations/`` (which is gitignored and
 regenerated on every run), these figures are written to ``docs/assets/`` and
 are meant to be **committed**, so they render on GitHub.
 
-Three figures are produced, all reusing the tested primitives in
-``src.statistical_comparison``:
+Five figures are produced. The statistical ones reuse the tested primitives in
+``src.statistical_comparison``; the montage reuses the renderer in
+``generate_synthetic_data``:
 
-  1. ci_comparison.png       -- 95 % Wilson CI: WiMi (n=100) vs Haemorasis (n=10,000)
-  2. ci_width_vs_n.png       -- CI width shrinking like 1/sqrt(n), the headline curve
-  3. estimate_distribution.png -- Monte Carlo spread of the WBC-fraction estimate
+  1. sample_montage.png        -- rendered smears: 100 sparse vs 10,000 packed cells
+  2. ci_comparison.png         -- 95 % Wilson CI: WiMi (n=100) vs Haemorasis (n=10,000)
+  3. ci_width_vs_n.png         -- CI width shrinking like 1/sqrt(n), the headline curve
+  4. estimate_distribution.png -- Monte Carlo spread of the WBC-fraction estimate
+  5. reproducibility.png       -- two independent counts of the same patient: do they agree?
 
 Run from the repo root:
 
@@ -25,15 +28,17 @@ import sys
 from pathlib import Path
 
 # Allow ``python scripts/make_readme_figures.py`` from anywhere by putting the
-# repo root (which contains the ``src`` package) on the import path.
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# repo root (the ``src`` package) and the scripts dir (``generate_synthetic_data``)
+# on the import path.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root
+sys.path.insert(0, str(Path(__file__).resolve().parent))         # scripts/
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from src.statistical_comparison import compare_precision, plot_ci_comparison
+from src.statistical_comparison import compare_precision, plot_ci_comparison  # type: ignore
 
 # Shared visual identity for all README figures.
 WIMI_COLOR = "#c1440e"        # WiMi / manual differential (n=100)
@@ -139,6 +144,83 @@ def fig_estimate_distribution(out_path: Path, n_trials: int = 5000, seed: int = 
     print(f"wrote {out_path}")
 
 
+def fig_montage(out_path: Path) -> None:
+    """Real rendered smears: sparse Scenario A vs dense Scenario B, same 3 % WBC.
+
+    The only non-statistical figure -- it shows the raw material each observer
+    works from. Reuses the actual scenario renderer, so the picture and the
+    numbers come from the same code the pipeline uses.
+    """
+    import generate_synthetic_data as gsd  # type: ignore  # local: pulls in Pillow only here
+
+    img_a, cells_a = gsd.generate_image(N_WIMI, 1024, 1024, seed=42, allow_overlap=False)
+    img_b, cells_b = gsd.generate_image(N_HAEMORASIS, 4096, 4096, seed=42, allow_overlap=True)
+
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(11, 5.6))
+    for ax, img, cells, who in (
+        (ax_a, img_a, cells_a, "Scenario A - WiMi"),
+        (ax_b, img_b, cells_b, "Scenario B - Haemorasis"),
+    ):
+        ax.imshow(np.asarray(img.resize((900, 900))))
+        n_wbc = sum(1 for c in cells if c.cell_type == "WBC")
+        ax.set_title(f"{who}: {len(cells):,} cells  ({n_wbc} WBC = {n_wbc / len(cells):.1%})",
+                     fontsize=12)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.grid(False)
+    fig.suptitle("Same 3 % WBC fraction, two sample sizes -- what each observer works from",
+                 fontsize=13)
+    fig.tight_layout()
+    fig.savefig(out_path)
+    plt.close(fig)
+    print(f"wrote {out_path}")
+
+
+def fig_reproducibility(out_path: Path, n_pairs: int = 4000, seed: int = 11) -> None:
+    """Two independent counts of the *same* patient: do two observers agree?
+
+    Each point is one patient measured twice. Points on the diagonal mean the
+    two counts agree; the dotted lines mark a 2x disagreement. WiMi estimates
+    live on a 1 % lattice (hence the grid of red points) and scatter far off the
+    diagonal; Haemorasis pairs collapse onto it.
+    """
+    rng = np.random.default_rng(seed)
+    w1 = rng.binomial(N_WIMI, TRUE_P, n_pairs) / N_WIMI
+    w2 = rng.binomial(N_WIMI, TRUE_P, n_pairs) / N_WIMI
+    h1 = rng.binomial(N_HAEMORASIS, TRUE_P, n_pairs) / N_HAEMORASIS
+    h2 = rng.binomial(N_HAEMORASIS, TRUE_P, n_pairs) / N_HAEMORASIS
+
+    def _frac_disagree(a: np.ndarray, b: np.ndarray) -> float:
+        hi, lo = np.maximum(a, b), np.minimum(a, b)
+        return float(np.mean(hi > 2 * lo))  # a zero count vs a non-zero one also disagrees
+
+    lim = float(max(w1.max(), w2.max())) * 1.05
+    grid = np.linspace(0, lim, 100)
+    fig, ax = plt.subplots(figsize=(7.2, 7.0))
+    ax.plot(grid, grid, "k--", linewidth=1, alpha=0.7, label="perfect agreement")
+    ax.plot(grid, 2 * grid, "k:", linewidth=1, alpha=0.5)
+    ax.plot(grid, 0.5 * grid, "k:", linewidth=1, alpha=0.5, label="2x disagreement")
+    ax.scatter(w1, w2, s=14, color=WIMI_COLOR, alpha=0.15, label=f"WiMi pair (n={N_WIMI})")
+    ax.scatter(h1, h2, s=14, color=HAE_COLOR, alpha=0.35,
+               label=f"Haemorasis pair (n={N_HAEMORASIS:,})")
+    ax.set_xlim(0, lim)
+    ax.set_ylim(0, lim)
+    ax.set_aspect("equal")
+    ax.set_xlabel("WBC fraction, observer #1")
+    ax.set_ylabel("WBC fraction, observer #2")
+    ax.set_title("Reproducibility: two independent counts of the same patient")
+    ax.text(0.03, 0.97,
+            f"disagree by >2x:\n  WiMi: {_frac_disagree(w1, w2):.0%} of pairs\n"
+            f"  Haemorasis: {_frac_disagree(h1, h2):.1%} of pairs",
+            transform=ax.transAxes, va="top", fontsize=11,
+            bbox=dict(boxstyle="round", fc="white", ec="0.7"))
+    ax.legend(loc="lower right", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out_path)
+    plt.close(fig)
+    print(f"wrote {out_path}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -149,12 +231,15 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     _style()
 
+    fig_montage(args.out / "sample_montage.png")
+
     comparison = compare_precision(N_WIMI, N_HAEMORASIS, TRUE_P)
     plot_ci_comparison(comparison, args.out / "ci_comparison.png")
     print(f"wrote {args.out / 'ci_comparison.png'}")
 
     fig_ci_width_vs_n(args.out / "ci_width_vs_n.png")
     fig_estimate_distribution(args.out / "estimate_distribution.png")
+    fig_reproducibility(args.out / "reproducibility.png")
 
     print(f"\nDone. {len(list(args.out.glob('*.png')))} figures in {args.out}/")
 
