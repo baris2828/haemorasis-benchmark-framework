@@ -37,10 +37,37 @@ prevalence), and the precision of that statistic scales with `1/√n`.
 
 4. **Statistical comparison** — Wilson 95 % CIs for both sample sizes,
    plus a 2 000-trial Monte Carlo study. The CI width ratio (~10×) is the
-   main headline; see `evaluations/ci_comparison.png` for the plot.
+   main headline; see the [Results](#results) figures below.
 
 5. **Reliability report** — `docs/reliability_report.md` is assembled from
    the benchmark and stats artefacts by `run_eval.py`.
+
+## Results
+
+The whole argument in three pictures (all reproducible — see below).
+
+**A single 100-cell count can land almost anywhere; a 10,000-cell count cannot.**
+The 95 % Wilson CI on the WBC fraction is roughly **10× wider** for the WiMi.
+
+![95 % Wilson confidence interval: WiMi (n=100) vs Haemorasis (n=10,000)](docs/assets/ci_comparison.png)
+
+**Precision scales like 1/√n.** Counting 100× more cells buys ~10× tighter
+intervals — the WiMi and Haemorasis operating points are marked.
+
+![95 % CI width as a function of sample size](docs/assets/ci_width_vs_n.png)
+
+**What that means for a single sample.** Over 5,000 Monte Carlo replications
+(panels share the x-axis). A 100-cell count can only land on whole percents
+and is smeared across the entire clinically relevant range; the 10,000-cell
+estimate collapses onto the true value.
+
+![Monte Carlo sampling spread of the WBC-fraction estimate](docs/assets/estimate_distribution.png)
+
+Regenerate the figures after changing the model:
+
+```bash
+python scripts/make_readme_figures.py       # writes docs/assets/*.png
+```
 
 ## Quickstart
 
@@ -71,7 +98,8 @@ pytest
 .
 ├── run_eval.py                        # end-to-end pipeline
 ├── scripts/
-│   └── generate_synthetic_data.py     # scenario A + B image generator
+│   ├── generate_synthetic_data.py     # scenario A + B image generator
+│   └── make_readme_figures.py         # committed README figures -> docs/assets/
 ├── src/
 │   ├── haemorasis_mock.py             # mocked observers
 │   ├── benchmark_haemorasis.py        # per-sample benchmark
@@ -80,6 +108,7 @@ pytest
 ├── data/                              # generated images + ground truth
 ├── evaluations/                       # benchmark + stats output
 ├── docs/
+│   ├── assets/                        # committed README figures (*.png)
 │   ├── methodology.md
 │   └── reliability_report.md          # assembled from pipeline output
 ├── requirements.txt

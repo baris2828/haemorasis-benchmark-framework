@@ -41,11 +41,40 @@ skaliert mit `1/√n`.
 
 4. **Statistischer Vergleich** — Wilson-95-%-Konfidenzintervalle für beide
    Stichprobengrößen plus eine Monte-Carlo-Studie mit 2 000 Wiederholungen.
-   Das Verhältnis der CI-Breiten (~10×) ist das zentrale Ergebnis; die
-   Grafik liegt in `evaluations/ci_comparison.png`.
+   Das Verhältnis der CI-Breiten (~10×) ist das zentrale Ergebnis; siehe
+   die Grafiken unter [Ergebnisse](#ergebnisse).
 
 5. **Reliability Report** — `docs/reliability_report.md` wird aus den
    Benchmark- und Statistik-Artefakten von `run_eval.py` zusammengesetzt.
+
+## Ergebnisse
+
+Das gesamte Argument in drei Bildern (alle reproduzierbar — siehe unten).
+
+**Eine einzelne 100-Zellen-Zählung kann fast überall landen; eine
+10.000-Zellen-Zählung nicht.** Das 95-%-Wilson-CI der WBC-Fraktion ist beim
+WiMi rund **10× breiter**.
+
+![95-%-Wilson-Konfidenzintervall: WiMi (n=100) vs. Haemorasis (n=10.000)](docs/assets/ci_comparison.png)
+
+**Die Präzision skaliert mit 1/√n.** 100× mehr Zellen zu zählen bringt ~10×
+engere Intervalle — die Betriebspunkte von WiMi und Haemorasis sind markiert.
+
+![CI-Breite in Abhängigkeit von der Stichprobengröße](docs/assets/ci_width_vs_n.png)
+
+**Was das für eine einzelne Probe bedeutet.** Über 5.000 Monte-Carlo-
+Wiederholungen (beide Panels teilen sich die x-Achse). Eine 100-Zellen-
+Zählung kann nur auf ganze Prozentwerte fallen und streut über den gesamten
+klinisch relevanten Bereich; die 10.000-Zellen-Schätzung kollabiert auf den
+wahren Wert.
+
+![Monte-Carlo-Streuung der WBC-Fraktion-Schätzung](docs/assets/estimate_distribution.png)
+
+Grafiken nach einer Modelländerung neu erzeugen:
+
+```bash
+python scripts/make_readme_figures.py       # schreibt docs/assets/*.png
+```
 
 ## Schnellstart
 
@@ -76,7 +105,8 @@ pytest
 .
 ├── run_eval.py                        # Ende-zu-Ende-Pipeline
 ├── scripts/
-│   └── generate_synthetic_data.py     # Bildgenerator (Szenario A + B)
+│   ├── generate_synthetic_data.py     # Bildgenerator (Szenario A + B)
+│   └── make_readme_figures.py         # committete README-Grafiken -> docs/assets/
 ├── src/
 │   ├── haemorasis_mock.py             # Mock-Beobachter
 │   ├── benchmark_haemorasis.py        # Benchmark pro Stichprobe
@@ -85,6 +115,7 @@ pytest
 ├── data/                              # generierte Bilder + Ground Truth
 ├── evaluations/                       # Benchmark- + Statistik-Output
 ├── docs/
+│   ├── assets/                        # committete README-Grafiken (*.png)
 │   ├── methodology.md
 │   └── reliability_report.md          # wird aus Pipeline-Output erzeugt
 ├── requirements.txt
